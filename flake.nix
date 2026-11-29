@@ -23,7 +23,7 @@
           kubectl
           kind
           oras
-          dotnetCorePackages.sdk_10_0
+          dotnetCorePackages.sdk_11_0
           csharpier
         ];
       };
