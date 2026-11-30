@@ -5,6 +5,12 @@ on:
   push:
     branches: [main]
 
+# Releases are only tagged at the end of the job, so overlapping runs could
+# otherwise compute and push the same version.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   semrel:
     name: Semantic Release
@@ -25,12 +31,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Semantic Release
+      # Dry run: only determines the next version, the release is created at the
+      # end of the job once all artifacts have been pushed.
+      - name: Determine next version
         uses: go-semantic-release/action@v1
         id: semrel
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           allow-initial-development-versions: true
+          dry: true
 
       - name: Berg API docker meta
         id: berg-api-meta
@@ -119,3 +128,11 @@ jobs:
           registry_username: ${{ github.repository_owner }}
           registry_password: ${{ secrets.GITHUB_TOKEN }}
           update_dependencies: 'true'
+
+      # Must remain the last step: it is skipped if any previous step failed.
+      - name: Publish GitHub release
+        if: steps.semrel.outputs.version != ''
+        uses: go-semantic-release/action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          allow-initial-development-versions: true
