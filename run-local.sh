@@ -18,7 +18,12 @@ kind load docker-image --name=berg-dev-cluster kind.localhost/challenges/handout
 kind load docker-image --name=berg-dev-cluster kind.localhost/challenges/example-web-lfi:local
 kind load docker-image --name=berg-dev-cluster kind.localhost/challenges/example-web-rce:local
 
+echo "Installing berg CRDs"
+kubectl --context kind-berg-dev-cluster apply --server-side -f https://raw.githubusercontent.com/BergCTF/challenge-instance-controller/v1.1.4/crds/crd.yaml
+
 cd charts/berg
+echo "Fetching chart dependencies"
+helm dependency update
 echo "Uninstalling berg"
 helm --kube-context kind-berg-dev-cluster uninstall -n berg berg || echo "Nothing to uninstall"
 echo "Installing berg"
