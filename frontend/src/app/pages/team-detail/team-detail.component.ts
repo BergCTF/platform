@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { DataService } from "src/app/services/data.service";
 import { map, Subscription } from "rxjs";
@@ -7,6 +7,7 @@ import { DatePipe, KeyValuePipe } from "@angular/common";
 import { TeamDetail } from "src/app/model";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-team",
   templateUrl: "./team-detail.component.html",
   styleUrls: ["./team-detail.component.less"],

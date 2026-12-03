@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { NgbTooltip } from "@ng-bootstrap/ng-bootstrap";
 import { combineLatest, Subscription } from "rxjs";
@@ -6,6 +6,7 @@ import { PlayerAttribute } from "src/app/api-model";
 import { DataService } from "src/app/services/data.service";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-player-attributes",
   templateUrl: "./player-attributes.component.html",
   styleUrl: "./player-attributes.component.less",

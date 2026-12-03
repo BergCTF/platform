@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy } from "@angular/core";
 import { HelperService } from "src/app/services/helper.service";
 import { DataService } from "src/app/services/data.service";
 import { ChallengeStatusComponent } from "../../widgets/challenge-status/challenge-status.component";
@@ -10,6 +10,7 @@ import { NgbTooltip } from "@ng-bootstrap/ng-bootstrap";
 import { DatePipe } from "@angular/common";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-challenges",
   templateUrl: "./challenges.component.html",
   styleUrls: ["./challenges.component.less"],

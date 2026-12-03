@@ -1,5 +1,5 @@
 import { DatePipe, SlicePipe } from "@angular/common";
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import {
   NgbHighlight,
@@ -28,6 +28,7 @@ import { DataService } from "src/app/services/data.service";
 import { HelperService } from "src/app/services/helper.service";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-scoreboard",
   templateUrl: "./scoreboard.component.html",
   styleUrl: "./scoreboard.component.less",

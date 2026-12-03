@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, TemplateRef } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, TemplateRef } from "@angular/core";
 import { ApiService } from "src/app/services/api.service";
 import { Router } from "@angular/router";
 import { DataService } from "src/app/services/data.service";
@@ -6,6 +6,7 @@ import { Subscription } from "rxjs";
 import { NgbAccordionModule, NgbModal } from "@ng-bootstrap/ng-bootstrap";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-profile-settings",
   templateUrl: "./profile-settings.component.html",
   styleUrls: ["./profile-settings.component.less"],

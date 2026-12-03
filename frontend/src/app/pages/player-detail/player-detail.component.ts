@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { DataService } from "src/app/services/data.service";
 import { HelperService } from "src/app/services/helper.service";
@@ -8,6 +8,7 @@ import { DatePipe, KeyValuePipe } from "@angular/common";
 import { Metadata } from "src/app/api-model";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-player",
   templateUrl: "./player-detail.component.html",
   styleUrls: ["./player-detail.component.less"],

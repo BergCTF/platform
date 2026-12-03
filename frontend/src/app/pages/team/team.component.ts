@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { Component, TemplateRef } from "@angular/core";
+import { ChangeDetectionStrategy, Component, TemplateRef } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
@@ -9,6 +9,7 @@ import { TeamDetail } from "src/app/model";
 import { DataService } from "src/app/services/data.service";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-team",
   templateUrl: "./team.component.html",
   styleUrl: "./team.component.less",

@@ -10,9 +10,11 @@ import {
   filter,
   map,
   mergeMap,
+  repeat,
   retry,
   share,
   shareReplay,
+  Subscription,
   take,
   tap,
   timer,
@@ -49,6 +51,7 @@ import { Router } from "@angular/router";
 })
 export class DataService {
   private _webSocket: WebSocketSubject<WebSocketMessage<any>> | null = null;
+  private _webSocketSubscription: Subscription | null = null;
   private _currentPlayer = new BehaviorSubject<CurrentPlayer | null>(null);
   private _currentTeamJoinToken = new BehaviorSubject<string | null>(null);
   private _currentPlayerId = new BehaviorSubject<string | null>(null);
@@ -297,25 +300,33 @@ export class DataService {
   }
 
   refreshWebSocket(accessToken: string | null) {
+    this._webSocketSubscription?.unsubscribe();
     this._webSocket?.complete();
     let protocol = window.location.protocol == "https:" ? "wss" : "ws";
     this._webSocket = webSocket<WebSocketMessage<any>>({
       url: protocol + "://" + window.location.host + "/api/events",
       openObserver: {
         next: (_) => {
-          let message: WebSocketMessage<string | null> = {
-            type: "auth",
-            message: accessToken,
-          };
-          this._webSocket?.next(message);
+          // Use the current token on (re)connects, the initial one might have expired.
+          this.oidcSecurityService.getAccessToken().subscribe((current) => {
+            let message: WebSocketMessage<string | null> = {
+              type: "auth",
+              message: current || accessToken,
+            };
+            this._webSocket?.next(message);
+          });
         },
       },
     });
-    // Reconnect with exponential backoff
-    this._webSocket
+    // Reconnect with exponential backoff, both after errors and after the
+    // server closed the connection cleanly (which completes the observable
+    // and would otherwise never trigger a retry).
+    this._webSocketSubscription = this._webSocket
       .pipe(
+        repeat({ delay: () => timer(1000) }),
         retry({
           delay: (error, count) => timer(1000 * Math.min(2 ** count, 32)),
+          resetOnSuccess: true,
         }),
       )
       .subscribe((message) => {

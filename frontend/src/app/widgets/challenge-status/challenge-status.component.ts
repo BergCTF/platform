@@ -1,11 +1,12 @@
 import { DatePipe } from "@angular/common";
-import { Component, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnInit } from "@angular/core";
 import { NgbDropdownModule } from "@ng-bootstrap/ng-bootstrap";
 import { Instance } from "src/app/api-model";
 import { DataService } from "src/app/services/data.service";
 import { HelperService } from "src/app/services/helper.service";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-challenge-status",
   templateUrl: "./challenge-status.component.html",
   styleUrls: ["./challenge-status.component.less"],

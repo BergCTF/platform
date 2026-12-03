@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from "@angular/core";
 import { DataService } from "./services/data.service";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { Subscription } from "rxjs";
@@ -6,6 +6,7 @@ import { Metadata, Page, Player } from "./api-model";
 import { NgbDropdownModule, NgbTooltip } from "@ng-bootstrap/ng-bootstrap";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-root",
   templateUrl: "./app.component.html",
   styleUrls: ["./app.component.less"],

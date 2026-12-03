@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { Subscription } from "rxjs";
 import { Page } from "src/app/api-model";
@@ -6,6 +6,7 @@ import { DataService } from "src/app/services/data.service";
 import { SanitizeHtmlPipe } from "src/app/pipes/sanitize-html.pipe";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-dynamic-page",
   imports: [SanitizeHtmlPipe],
   templateUrl: "./dynamic-page.component.html",

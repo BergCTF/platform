@@ -1,5 +1,5 @@
 import { DatePipe, SlicePipe } from "@angular/common";
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { NgbPagination } from "@ng-bootstrap/ng-bootstrap";
 import { Subscription } from "rxjs";
@@ -8,6 +8,7 @@ import { DataService } from "src/app/services/data.service";
 import { HelperService } from "src/app/services/helper.service";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-activity",
   templateUrl: "./activity.component.html",
   styleUrl: "./activity.component.less",

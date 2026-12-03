@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from "@angular/core";
 import { DatePipe, Location } from "@angular/common";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { map, Subscription } from "rxjs";
@@ -12,6 +12,7 @@ import { HelperService } from "src/app/services/helper.service";
 import { SanitizeHtmlPipe } from "src/app/pipes/sanitize-html.pipe";
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: "app-challenge-detail",
   templateUrl: "./challenge-detail.component.html",
   styleUrl: "./challenge-detail.component.less",
