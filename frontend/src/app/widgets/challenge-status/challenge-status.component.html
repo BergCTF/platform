@@ -1,12 +1,6 @@
 @if (instance) {
   <div>
     @switch (instance.status) {
-      @case (0) {
-        <p>
-          <b>Status:</b>&nbsp;<i class="bi bi-slash-circle"></i>
-          Not running
-        </p>
-      }
       @case (1) {
         <p>
           <b>Status:</b>&nbsp;<i class="bi bi-boxes text-info"></i>
