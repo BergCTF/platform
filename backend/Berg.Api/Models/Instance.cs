@@ -36,7 +36,10 @@ public class Instance
             ChallengeName = cr.Spec.ChallengeRef.Name,
             PlayerId = cr.Spec.OwnerId,
             Id = cr.Status?.InstanceId,
-            InstanceState = Instance.ToInstanceState(cr.Status?.Phase),
+            // An instance resource that is being deleted is terminating, regardless of its last reported phase
+            InstanceState = cr.Metadata?.DeletionTimestamp != null && Instance.ToInstanceState(cr.Status?.Phase) != InstanceState.None
+                ? InstanceState.Terminating
+                : Instance.ToInstanceState(cr.Status?.Phase),
             Services = cr.Status?.Services?.Select(s => Instance.ToService(s)).ToList() ?? [],
 
             StartedAt = cr.Status?.StartedAt,

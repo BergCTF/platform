@@ -198,6 +198,16 @@ public class ChallengeInstanceService(
             return null;
         }
 
-        return await _challengeInstanceClient.DeleteNamespacedAsync<V1ChallengeInstance>(kubernetesConfig.Namespace, playerId.ToString(), cancellationToken);
+        var deleted = await _challengeInstanceClient.DeleteNamespacedAsync<V1ChallengeInstance>(kubernetesConfig.Namespace, playerId.ToString(), cancellationToken);
+
+        var instance = Instance.FromCR(challengeInstance);
+        instance.InstanceState = InstanceState.Terminating;
+        var _ = mediator.Publish(new InstanceChangeNotification
+        {
+            Player = playerId,
+            Instance = instance,
+        }, CancellationToken.None);
+
+        return deleted;
     }
 }
