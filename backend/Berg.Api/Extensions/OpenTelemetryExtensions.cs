@@ -13,7 +13,7 @@ public static class OpenTelemetryExtensions
     {
         var openTelemetry = builder.Services.AddOpenTelemetry();
         var resourceBuilder = ResourceBuilder.CreateDefault().AddService("Berg.Api");
-        if(!string.IsNullOrEmpty(infraConfig.OpenTelemetryGrpcTracingEndpoint))
+        if (!string.IsNullOrEmpty(infraConfig.OpenTelemetryGrpcTracingEndpoint))
         {
             openTelemetry.WithTracing(builder => builder
                 .SetResourceBuilder(resourceBuilder)
@@ -21,12 +21,13 @@ public static class OpenTelemetryExtensions
                 .AddHttpClientInstrumentation()
                 .AddNpgsql()
                 .AddSource(Constants.BergActivitySource.Name)
-                .AddOtlpExporter("tracing", tracing => {
+                .AddOtlpExporter("tracing", tracing =>
+                {
                     tracing.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.Grpc;
                     tracing.Endpoint = new Uri(infraConfig.OpenTelemetryGrpcTracingEndpoint);
                 }));
         }
-        if(!string.IsNullOrEmpty(infraConfig.OpenTelemetryGrpcMetricsEndpoint))
+        if (!string.IsNullOrEmpty(infraConfig.OpenTelemetryGrpcMetricsEndpoint))
         {
             openTelemetry.WithMetrics(builder => builder
                 .SetResourceBuilder(resourceBuilder)
@@ -34,16 +35,18 @@ public static class OpenTelemetryExtensions
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddNpgsqlInstrumentation()
-                .AddOtlpExporter("metrics", metrics => {
+                .AddOtlpExporter("metrics", metrics =>
+                {
                     metrics.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.Grpc;
                     metrics.Endpoint = new Uri(infraConfig.OpenTelemetryGrpcMetricsEndpoint);
                 }));
         }
-        if(!string.IsNullOrEmpty(infraConfig.OpenTelemetryGrpcLoggingEndpoint))
+        if (!string.IsNullOrEmpty(infraConfig.OpenTelemetryGrpcLoggingEndpoint))
         {
             openTelemetry.WithLogging(builder => builder
                 .SetResourceBuilder(resourceBuilder)
-                .AddOtlpExporter("logging", logging => {
+                .AddOtlpExporter("logging", logging =>
+                {
                     logging.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.Grpc;
                     logging.Endpoint = new Uri(infraConfig.OpenTelemetryGrpcLoggingEndpoint);
                 }));

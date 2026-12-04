@@ -22,7 +22,8 @@ public class Instance
     public string? DynamicFlag { get; set; }
 }
 
-public enum InstanceTerminationReason {
+public enum InstanceTerminationReason
+{
     UserRequest,
     Timeout
 }

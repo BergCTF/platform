@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Berg.Api.Controllers;
 
 [ApiController]
-[ApiExplorerSettings(GroupName="berg-api")]
+[ApiExplorerSettings(GroupName = "berg-api")]
 public class MetadataController(CtfConfig ctfConfig) : ControllerBase
 {
 

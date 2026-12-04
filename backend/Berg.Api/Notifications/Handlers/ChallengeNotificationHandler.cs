@@ -25,7 +25,8 @@ public class ChallengeNotificationHandler(BergDbContext dbContext) :
 
         var challengeName = challenge.Name();
         var chall = dbContext.Challenges.SingleOrDefault(c => c.Name == challengeName);
-        if(chall == null) {
+        if (chall == null)
+        {
             dbContext.Challenges.Add(new Challenge { Name = challengeName });
             dbContext.SaveChanges();
         }

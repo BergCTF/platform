@@ -13,14 +13,16 @@ public class GenericOpenIdConfig
     public OpenIdRoleMappings Roles { get; set; } = new();
 }
 
-public class OpenIdClaimMappings {
+public class OpenIdClaimMappings
+{
     public string Id { get; set; } = Claims.Subject;
     public string Name { get; set; } = Claims.Name;
     public string Email { get; set; } = Claims.Email;
     public string Role { get; set; } = Claims.Role;
 }
 
-public class OpenIdRoleMappings {
+public class OpenIdRoleMappings
+{
     public string Player { get; set; } = Constants.Roles.Player;
     public string Author { get; set; } = Constants.Roles.Author;
     public string Admin { get; set; } = Constants.Roles.Admin;

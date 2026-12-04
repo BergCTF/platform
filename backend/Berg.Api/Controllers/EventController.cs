@@ -7,7 +7,7 @@ using OpenIddict.Abstractions;
 namespace Berg.Api.Controllers;
 
 [ApiController]
-[ApiExplorerSettings(GroupName="berg-api")]
+[ApiExplorerSettings(GroupName = "berg-api")]
 public class EventsController(IWebSocketService webSocketService) : ControllerBase
 {
     [HttpGet]

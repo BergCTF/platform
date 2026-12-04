@@ -5,7 +5,7 @@ namespace Berg.Api.Resources;
 public class DockerConfig
 {
     [JsonPropertyName("auths")]
-    public Dictionary<string, DockerAuth>? Authentications  { get; set; }
+    public Dictionary<string, DockerAuth>? Authentications { get; set; }
 }
 
 public class DockerAuth
