@@ -155,6 +155,9 @@ berg:
   corsOrigins: []
   # - "https://frontend.example.com"
   handoutRegistryAllowlist: []
+  # - "ghcr.io"
+  # - "registry.example.com"
+  # - "registry.example.com:5000"
   rateLimiting:
     replenishmentPeriod: "0.00:00:15"
     tokensPerPeriod: "1"

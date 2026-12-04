@@ -44,3 +44,15 @@ Then, you can use them inside a challenge manifest as follows:
 Berg will always pull the latest image from the registry when a download is requested. To change that, update `berg.challengeImagePullPolicy` to `IfNotPresent`.
 
 For downloading the images, the pull secret defined in `berg.pullSecretName` is used.
+
+Berg only pulls handouts from registry hosts you explicitly allow. If the list is empty, or the host is missing, the download is blocked with an error. Allow hosts in your Helm values:
+
+```yaml
+berg:
+  handoutRegistryAllowlist:
+    - ghcr.io
+    - registry.example.com
+    - registry.example.com:5000 # include the port if the image reference has one
+```
+
+Hosts are matched exactly (case-insensitive); wildcards are not supported.
