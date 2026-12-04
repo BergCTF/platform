@@ -41,7 +41,7 @@ Then, you can use them inside a challenge manifest as follows:
       downloadImage: your-registry.local/challenges/handouts/web/hello-world:latest
 ```
 
-Berg will always pull the latest image from the registry when a download is requested. To change that, update `berg.challengeImagePullPolicy` to `IfNotPresent`.
+Berg will always pull the latest image from the registry when a download is requested.
 
 For downloading the images, the pull secret defined in `berg.pullSecretName` is used.
 

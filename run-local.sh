@@ -53,8 +53,6 @@ berg:
     tag: local
   domain: berg.localhost
   pullSecretName: ""
-  challengeImagePullPolicy: "IfNotPresent"
-  challengeInstanceTimeout: "0.00:01:00"
   corsOrigins:
     - "https://berg.localhost"
     - "https://otherfrontend.localhost"
