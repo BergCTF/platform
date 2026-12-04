@@ -30,6 +30,15 @@ public class OAuthController(
     GenericOpenIdConfig genericOpenIdConfig,
     IMediator mediator) : Controller
 {
+    private const string BannedDescription = "This account has been temporarily banned.";
+
+    private IActionResult ForbidBanned() =>
+        Forbid(new AuthenticationProperties(new Dictionary<string, string?>
+        {
+            [OpenIddictServerAspNetCoreConstants.Properties.Error] = OpenIddictConstants.Errors.AccessDenied,
+            [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = BannedDescription
+        }), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+
     [HttpPost]
     [Route(Constants.Endpoints.Token)]
     [IgnoreAntiforgeryToken]
@@ -63,6 +72,8 @@ public class OAuthController(
             var apiKeyHash = Helpers.GetApiKeyHash(request.Password ?? "", userId);
 
             var player = dbContext.Players.SingleOrDefault(u => u.Id == userId && u.ApiKeyHash == apiKeyHash);
+            if (player is { IsBanned: true })
+                return ForbidBanned();
             if (player == null)
             {
                 var properties = new AuthenticationProperties(new Dictionary<string, string?>
@@ -89,6 +100,8 @@ public class OAuthController(
                                     ?? Guid.Empty.ToString());
 
             var player = dbContext.Players.SingleOrDefault(u => u.Id == playerId);
+            if (player is { IsBanned: true })
+                return ForbidBanned();
             if (player == null)
             {
                 var properties = new AuthenticationProperties(new Dictionary<string, string?>
@@ -176,6 +189,15 @@ public class OAuthController(
             });
         }
 
+        if (player.IsBanned)
+        {
+            return Results.Forbid(new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [OpenIddictServerAspNetCoreConstants.Properties.Error] = OpenIddictConstants.Errors.AccessDenied,
+                [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = BannedDescription
+            }), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+        }
+
         var identity = CreateClaimsIdentityForPlayer(player, Constants.LoginTypes.Federation,
             player.Roles ?? []);
         return Results.SignIn(new ClaimsPrincipal(identity), properties: null,
@@ -208,7 +230,8 @@ public class OAuthController(
             username = result.Principal!.FindFirstValue(genericOpenIdConfig.Claims.Name);
             email = result.Principal!.FindFirstValue(genericOpenIdConfig.Claims.Email);
             roles = result.Principal!.FindAll(genericOpenIdConfig.Claims.Role)
-                .Select(c => {
+                .Select(c =>
+                {
                     if (genericOpenIdConfig.Roles.Player == c.Value)
                         return Constants.Roles.Player;
                     else if (genericOpenIdConfig.Roles.Author == c.Value)
@@ -223,7 +246,7 @@ public class OAuthController(
         else
         {
             // Read claims from discord
-            if(result.Principal == null)
+            if (result.Principal == null)
             {
                 return Results.Problem(new ProblemDetails
                 {
@@ -232,7 +255,7 @@ public class OAuthController(
                 });
             }
 
-            if(result.Principal.FindFirstValue("verified")?.ToLowerInvariant() != "true")
+            if (result.Principal.FindFirstValue("verified")?.ToLowerInvariant() != "true")
             {
                 return Results.BadRequest(new ProblemDetails
                 {
@@ -343,7 +366,8 @@ public class OAuthController(
             });
         }
 
-        if (roles.Count == 0) {
+        if (roles.Count == 0)
+        {
             return Results.Problem(new ProblemDetails
             {
                 Title = "Missing role",
@@ -352,6 +376,15 @@ public class OAuthController(
         }
 
         var player = GetOrCreatePlayerByFederatedId(userId, username, email, roles);
+        if (player.IsBanned)
+        {
+            return Results.Problem(new ProblemDetails
+            {
+                Title = "Banned",
+                Detail = BannedDescription,
+                Status = StatusCodes.Status403Forbidden
+            });
+        }
 
         var identity = CreateClaimsIdentityForPlayer(player, Constants.LoginTypes.Federation,
             roles);
@@ -452,7 +485,7 @@ public class OAuthController(
         identity.SetClaim(OpenIddictConstants.Claims.Subject, player.Id.ToString());
         identity.SetClaim(OpenIddictConstants.Claims.Name, player.Name);
         identity.SetClaim(Constants.Claims.LoginType, loginType);
-        identity.SetClaims(OpenIddictConstants.Claims.Role, [..roles]);
+        identity.SetClaims(OpenIddictConstants.Claims.Role, [.. roles]);
         identity.SetAudiences(Constants.ClientIds.Berg);
         var scopes = new HashSet<string>
         {

@@ -8,8 +8,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text.Json.Serialization;
 using Player = Berg.Api.Models.Player;
 
 namespace Berg.Api.Controllers;
@@ -21,6 +23,9 @@ public class PlayerController(ILogger<PlayerController> logger,
     BergDbContext dbContext,
     BergMetrics metrics,
     IChallengeInstanceService challengeInstanceService,
+    IOpenIddictTokenManager tokenManager,
+    IOpenIddictAuthorizationManager authorizationManager,
+    IWebSocketService webSocketService,
     IMediator mediator) : ControllerBase
 {
     [HttpGet]
@@ -217,6 +222,91 @@ public class PlayerController(ILogger<PlayerController> logger,
         dbContext.SaveChanges();
 
         return Ok(newApiKey);
+    }
+
+    public class BanRequest
+    {
+        [JsonPropertyName("reason")]
+        [MaxLength(1024)]
+        public string? Reason { get; set; }
+    }
+
+    [HttpPost]
+    [Route("/api/players/{id:guid}/ban")]
+    [Authorize(Policy = Constants.Policies.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> BanPlayer([FromRoute] Guid id, [FromBody] BanRequest? request,
+        CancellationToken cancel)
+    {
+        var callerId = Guid.Parse(User.FindFirstValue(OpenIddictConstants.Claims.Subject)!);
+        if (callerId == id)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Bad Request",
+                Detail = "You can't ban yourself."
+            });
+        }
+
+        var player = await dbContext.Players.SingleOrDefaultAsync(p => p.Id == id, cancel);
+        if (player == null)
+            return NotFound();
+
+        player.IsBanned = true;
+        player.BannedAt = DateTime.UtcNow;
+        player.BanReason = request?.Reason;
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+
+        var subject = id.ToString();
+        var revokedTokens = await tokenManager.RevokeBySubjectAsync(subject, CancellationToken.None);
+        var revokedAuthorizations = await authorizationManager.RevokeBySubjectAsync(subject, CancellationToken.None);
+
+        // Stop the running challenge instance
+        try
+        {
+            await challengeInstanceService.DeleteChallengeInstance(id, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to delete challenge instance of banned player {PlayerId}", id);
+        }
+
+        await webSocketService.DowngradePlayerConnections(id);
+
+        logger.LogInformation("Player {PlayerId} was banned by {AdminId}", id, callerId);
+        return NoContent();
+    }
+
+    [HttpDelete]
+    [Route("/api/players/{id:guid}/ban")]
+    [Authorize(Policy = Constants.Policies.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> UnbanPlayer([FromRoute] Guid id, CancellationToken cancel)
+    {
+        var callerId = Guid.Parse(User.FindFirstValue(OpenIddictConstants.Claims.Subject)!);
+        if (callerId == id)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Bad Request",
+                Detail = "You can't unban yourself."
+            });
+        }
+
+        var player = await dbContext.Players.SingleOrDefaultAsync(p => p.Id == id, cancel);
+        if (player == null)
+            return NotFound();
+
+        player.IsBanned = false;
+        player.BannedAt = null;
+        player.BanReason = null;
+        await dbContext.SaveChangesAsync(cancel);
+
+        logger.LogInformation("Player {PlayerId} was unbanned by {AdminId}", id, callerId);
+        return NoContent();
     }
 
     internal static HashSet<string> GetPublicCustomAttributeNames(CtfConfig ctfConfig)

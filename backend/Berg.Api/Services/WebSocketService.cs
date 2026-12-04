@@ -17,6 +17,7 @@ public interface IWebSocketService
     Task PushEvent<T>(string eventType, T message, Func<Guid, bool> filter);
     Task PushEventAll<T>(string eventType, T message);
     Task DowngradeExpiredConnections(CancellationToken cancellationToken);
+    Task DowngradePlayerConnections(Guid playerId);
 }
 
 public class WebSocketConnection
@@ -111,7 +112,7 @@ public class WebSocketService(
                             // was deleted. Only trust it if the player still exists in the DB.
                             using var scope = scopeFactory.CreateScope();
                             var dbContext = scope.ServiceProvider.GetRequiredService<BergDbContext>();
-                            if (await dbContext.Players.AnyAsync(p => p.Id == playerId))
+                            if (await dbContext.Players.AnyAsync(p => p.Id == playerId && !p.IsBanned))
                             {
                                 connection.PlayerId = playerId;
                                 connection.ExpiresAt = principal.GetExpirationDate()?.UtcDateTime;
@@ -182,6 +183,21 @@ public class WebSocketService(
             conn.ExpiresAt = null;
             await SendPlayerIdMessage(conn);
             logger.LogDebug("WebSocket connection {ConnectionId} was unauthenticated", conn.Id);
+        }
+    }
+
+    public async Task DowngradePlayerConnections(Guid playerId)
+    {
+        using var activity = Constants.BergActivitySource.StartActivity();
+        foreach (var conn in _connections.ToList())
+        {
+            if (conn == null || conn.PlayerId != playerId)
+                continue;
+
+            conn.PlayerId = null;
+            conn.ExpiresAt = null;
+            await SendPlayerIdMessage(conn);
+            logger.LogDebug("WebSocket connection {ConnectionId} was unauthenticated because the player was banned", conn.Id);
         }
     }
 

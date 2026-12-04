@@ -29,6 +29,14 @@ public class Player
     public DateTime CreatedAt { get; set; }
 
     public List<string>? Roles { get; set; }
+
+    public bool IsBanned { get; set; }
+
+    public DateTime? BannedAt { get; set; }
+
+    [MaxLength(1024)]
+    public string? BanReason { get; set; }
+
     public List<Solve> Solves { get; set; } = default!;
 
     public List<Submission> Submissions { get; set; } = default!;
