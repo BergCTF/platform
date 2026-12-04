@@ -151,6 +151,45 @@ public class PlayerController(ILogger<PlayerController> logger,
             });
         }
 
+        await DeletePlayerById(playerId);
+
+        logger.LogInformation("Player {PlayerId} deleted their own account", playerId);
+
+        return SignOut();
+    }
+
+    [HttpDelete]
+    [Route("/api/players/{id:guid}")]
+    [Authorize(Policy = Constants.Policies.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> DeletePlayer([FromRoute] Guid id)
+    {
+        var callerId = Guid.Parse(User.FindFirstValue(OpenIddictConstants.Claims.Subject)!);
+        if (callerId == id)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Bad Request",
+                Detail = "You can't delete yourself with this endpoint. Use the current player endpoint instead."
+            });
+        }
+
+        if (!await DeletePlayerById(id))
+            return NotFound();
+
+        var subject = id.ToString();
+        await tokenManager.RevokeBySubjectAsync(subject, CancellationToken.None);
+        await authorizationManager.RevokeBySubjectAsync(subject, CancellationToken.None);
+        await webSocketService.DowngradePlayerConnections(id);
+
+        logger.LogInformation("Player {PlayerId} was deleted by admin {AdminId}", id, callerId);
+        return NoContent();
+    }
+
+    private async Task<bool> DeletePlayerById(Guid playerId)
+    {
         try
         {
             await challengeInstanceService.DeleteChallengeInstance(playerId, CancellationToken.None);
@@ -161,7 +200,9 @@ public class PlayerController(ILogger<PlayerController> logger,
         }
 
         var player = dbContext.Players
-            .First(p => p.Id == playerId);
+            .FirstOrDefault(p => p.Id == playerId);
+        if (player == null)
+            return false;
         dbContext.Players.Remove(player);
         dbContext.SaveChanges();
 
@@ -190,8 +231,7 @@ public class PlayerController(ILogger<PlayerController> logger,
         }
 
         metrics.PlayerDeleted();
-
-        return SignOut();
+        return true;
     }
 
     [HttpDelete]
