@@ -1,6 +1,6 @@
 dependencies:
 - name: berg-controller
   repository: oci://ghcr.io/bergctf/charts
-  version: 1.1.4
-digest: sha256:c27fa337438cac1250b8a1dca5ee1fa710830562ba1eb37766391f387da61e01
-generated: "2026-12-03T17:32:50.660223726Z"
+  version: 1.2.0
+digest: sha256:fadaa5b7e2c9dce16993db36c393667865b7a7d05f3e390aa9e4d54c1a58afef
+generated: "2026-12-04T00:42:34.362246221Z"

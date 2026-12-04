@@ -19,7 +19,7 @@ kind load docker-image --name=berg-dev-cluster kind.localhost/challenges/example
 kind load docker-image --name=berg-dev-cluster kind.localhost/challenges/example-web-rce:local
 
 echo "Installing berg CRDs"
-kubectl --context kind-berg-dev-cluster apply --server-side -f https://raw.githubusercontent.com/BergCTF/challenge-instance-controller/v1.1.4/crds/crd.yaml
+kubectl --context kind-berg-dev-cluster apply --server-side -f https://raw.githubusercontent.com/BergCTF/challenge-instance-controller/v1.2.0/crds/crd.yaml
 
 cd charts/berg
 echo "Fetching chart dependencies"
