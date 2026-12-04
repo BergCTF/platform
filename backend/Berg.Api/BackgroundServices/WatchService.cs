@@ -13,8 +13,7 @@ public class WatchService(
     ILogger<RefreshService> logger,
     IServiceScopeFactory serviceScopeFactory,
     Kubernetes kubernetes,
-    KubernetesClientConfiguration kubernetesConfig,
-    IMediator mediator) : BackgroundService
+    KubernetesClientConfiguration kubernetesConfig) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken cancellationToken)
     {
@@ -50,14 +49,14 @@ public class WatchService(
             logger.LogDebug("Challenge {} was {}", item.Name(), type);
             if (type == WatchEventType.Added)
             {
-                await mediator.Publish(new ChallengeCreateNotification
+                await PublishAsync(new ChallengeCreateNotification
                 {
                     Challenge = item
                 }, cancellationToken);
             }
             else if (type == WatchEventType.Modified)
             {
-                await mediator.Publish(new ChallengeUpdateNotification
+                await PublishAsync(new ChallengeUpdateNotification
                 {
                     Challenge = item
                 }, cancellationToken);
@@ -76,14 +75,14 @@ public class WatchService(
             logger.LogDebug("Page {} was {}", item.Name(), type);
             if (type == WatchEventType.Added)
             {
-                await mediator.Publish(new PageCreateNotification
+                await PublishAsync(new PageCreateNotification
                 {
                     Page = item
                 }, cancellationToken);
             }
             else if (type == WatchEventType.Modified)
             {
-                await mediator.Publish(new PageUpdateNotification
+                await PublishAsync(new PageUpdateNotification
                 {
                     Page = item
                 }, cancellationToken);
@@ -106,7 +105,7 @@ public class WatchService(
             logger.LogDebug("ChallengeInstance {} was {}", item.Name(), type);
             if (type == WatchEventType.Added)
             {
-                await mediator.Publish(new InstanceChangeNotification
+                await PublishAsync(new InstanceChangeNotification
                 {
                     Player = item.Spec.OwnerId,
                     Instance = Instance.FromCR(item)
@@ -114,7 +113,7 @@ public class WatchService(
             }
             else if (type == WatchEventType.Modified)
             {
-                await mediator.Publish(new InstanceChangeNotification
+                await PublishAsync(new InstanceChangeNotification
                 {
                     Player = item.Spec.OwnerId,
                     Instance = Instance.FromCR(item)
@@ -125,7 +124,7 @@ public class WatchService(
                 // Push a terminated instance (PlayerId set) instead of null, so that the
                 // frontend can reset the affected player's instance state to "not running"
                 // and other (admin) clients can safely ignore the event.
-                await mediator.Publish(new InstanceChangeNotification
+                await PublishAsync(new InstanceChangeNotification
                 {
                     Player = item.Spec.OwnerId,
                     Instance = new Instance
@@ -140,6 +139,13 @@ public class WatchService(
 
         }
         logger.LogInformation("WatchInstanceNamespaces stopped");
+    }
+
+    private async Task PublishAsync(INotification notification, CancellationToken cancellationToken)
+    {
+        using var scope = serviceScopeFactory.CreateScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        await mediator.Publish(notification, cancellationToken);
     }
 
     private async Task WithRetry(Func<Task> action, CancellationToken cancellationToken)

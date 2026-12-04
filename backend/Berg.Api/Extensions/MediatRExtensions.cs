@@ -6,7 +6,8 @@ public static class MediatRExtensions
 {
     public static void AddMediatR(this WebApplicationBuilder builder)
     {
-        builder.Services.AddMediatR(cfg => {
+        builder.Services.AddMediatR(cfg =>
+        {
             cfg.RegisterServicesFromAssemblyContaining<Program>();
             cfg.NotificationPublisherType = typeof(OpenTelemetryTracingTaskWhenAllPublisher);
             cfg.AddOpenBehavior(typeof(OpenTelemetryTracingBehavior<,>));
@@ -23,11 +24,11 @@ public class OpenTelemetryTracingTaskWhenAllPublisher(
         var notificationName = notification.GetType().Name;
         logger.LogTrace("Sending notification of type: {NotificationType}", notificationName);
         using var activity = Constants.BergActivitySource.StartActivity(notificationName);
-        var tasks = handlerExecutors
-            .Select(handler => ExecuteHandlerCallback(handler, notification, cancellationToken))
-            .ToArray();
-
-        await Task.WhenAll(tasks);
+        // Handlers run sequentially
+        foreach (var handler in handlerExecutors)
+        {
+            await ExecuteHandlerCallback(handler, notification, cancellationToken);
+        }
         logger.LogTrace("Finished notification of type: {RequestType}", notificationName);
     }
 
@@ -36,9 +37,12 @@ public class OpenTelemetryTracingTaskWhenAllPublisher(
         var handlerName = handler.HandlerInstance.GetType().Name;
         using var activity = Constants.BergActivitySource.StartActivity(handlerName);
         logger.LogTrace("Calling notification handler: {HandlerType}", handlerName);
-        try {
+        try
+        {
             await handler.HandlerCallback(notification, cancellationToken);
-        } catch (Exception ex) {
+        }
+        catch (Exception ex)
+        {
             logger.LogError(ex, "Exception calling notification handler: {HandlerType}", handlerName);
         }
         activity?.Stop();
