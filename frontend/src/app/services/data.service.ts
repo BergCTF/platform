@@ -1,4 +1,5 @@
 import { Injectable } from "@angular/core";
+import { HttpErrorResponse } from "@angular/common/http";
 import { ApiService } from "./api.service";
 import { webSocket, WebSocketSubject } from "rxjs/webSocket";
 import {
@@ -52,6 +53,7 @@ import { Router } from "@angular/router";
 export class DataService {
   private _webSocket: WebSocketSubject<WebSocketMessage<any>> | null = null;
   private _webSocketSubscription: Subscription | null = null;
+  private _lastResentWebSocketToken: string | null = null;
   private _currentPlayer = new BehaviorSubject<CurrentPlayer | null>(null);
   private _currentTeamJoinToken = new BehaviorSubject<string | null>(null);
   private _currentPlayerId = new BehaviorSubject<string | null>(null);
@@ -125,7 +127,9 @@ export class DataService {
 
       if (isAuthenticated) {
         this._currentPlayerId.next(userData["sub"]);
-        this.refreshCurrentPlayer().subscribe();
+        this.refreshCurrentPlayer().subscribe({
+          error: (err) => this.handleRejectedSession(err),
+        });
       } else {
         this._currentPlayerId.next(null);
       }
@@ -426,6 +430,12 @@ export class DataService {
                 this.oidcSecurityService
                   .getAccessToken()
                   .subscribe((accessToken) => {
+                    if (accessToken && accessToken === this._lastResentWebSocketToken) {
+                      // The server already refused this token.
+                      this.verifySession();
+                      return;
+                    }
+                    this._lastResentWebSocketToken = accessToken;
                     let message: WebSocketMessage<string | null> = {
                       type: "auth",
                       message: accessToken,
@@ -466,6 +476,24 @@ export class DataService {
         );
       }),
     );
+  }
+
+  /**
+   * Checks if the current session is still accepted by the backend and drops it locally if not,
+   * e.g. because the player got banned and their tokens were revoked.
+   */
+  private verifySession() {
+    this.apiService.getCurrentPlayer().subscribe({
+      next: (player) => this._currentPlayer.next(Object.freeze(player)),
+      error: (err) => this.handleRejectedSession(err),
+    });
+  }
+
+  private handleRejectedSession(err: unknown) {
+    if (err instanceof HttpErrorResponse && (err.status === 401 || err.status === 403)) {
+      console.warn("The session was rejected by the server, logging out locally.");
+      this.logout(true);
+    }
   }
 
   refreshCurrentPlayer(): Observable<CurrentPlayer | null> {

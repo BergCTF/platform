@@ -41,6 +41,10 @@ bootstrapApplication(AppComponent, {
                         if (httpError.status == 401) {
                             console.log("Redirecting to authorization endpoint since metadata request got error status 401.");
                             dataService.login();
+                        } else if (httpError.status == 403) {
+                            console.warn("Dropping local session since metadata request got error status 403.");
+                            dataService.logout(true);
+                            window.location.reload();
                         } else {
                             console.error("Failed to fetch metadata.");
                             console.error(err);
@@ -54,7 +58,7 @@ bootstrapApplication(AppComponent, {
                             return NEVER; // Stall execution since login() triggers a redrect that forces a page reload anyways.
                         } else {
                             dataService.refreshAllData();
-                            if (loginResponse.isAuthenticated){
+                            if (loginResponse.isAuthenticated) {
                                 dataService.refreshWebSocket(loginResponse.accessToken);
                             } else {
                                 dataService.refreshWebSocket(null);

@@ -112,15 +112,23 @@ public class WebSocketService(
                             // was deleted. Only trust it if the player still exists in the DB.
                             using var scope = scopeFactory.CreateScope();
                             var dbContext = scope.ServiceProvider.GetRequiredService<BergDbContext>();
-                            if (await dbContext.Players.AnyAsync(p => p.Id == playerId && !p.IsBanned))
+                            var dbPlayer = await dbContext.Players
+                                .Where(p => p.Id == playerId)
+                                .Select(p => new { p.IsBanned })
+                                .SingleOrDefaultAsync();
+                            if (dbPlayer is { IsBanned: false })
                             {
                                 connection.PlayerId = playerId;
                                 connection.ExpiresAt = principal.GetExpirationDate()?.UtcDateTime;
                                 logger.LogDebug("WebSocket connection {ConnectionId} was authenticated", connection.Id);
                             }
-                            else
+                            else if (dbPlayer == null)
                             {
                                 logger.LogWarning("WebSocket connection {ConnectionId} authenticated with a token for a deleted player", connection.Id);
+                            }
+                            else
+                            {
+                                logger.LogDebug("WebSocket connection {ConnectionId} authenticated with a token for a banned player", connection.Id);
                             }
                         }
                         catch (Exception ex)

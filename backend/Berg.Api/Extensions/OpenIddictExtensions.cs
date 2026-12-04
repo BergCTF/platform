@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using OpenIddict.Client;
 using OpenIddict.Validation.AspNetCore;
@@ -100,6 +101,36 @@ public class DynamicAuthenticatedUserAuthorizationHandler(
     }
 }
 
+public class NotBannedRequirement : IAuthorizationRequirement
+{
+}
+
+public class NotBannedAuthorizationHandler(
+    ILogger<NotBannedAuthorizationHandler> logger,
+    BergDbContext dbContext
+) : AuthorizationHandler<NotBannedRequirement>
+{
+    protected override async Task HandleRequirementAsync(
+        AuthorizationHandlerContext context, NotBannedRequirement requirement)
+    {
+        if (!(context.User.Identity?.IsAuthenticated ?? false) ||
+            !Guid.TryParse(context.User.FindFirst(Claims.Subject)?.Value, out var playerId))
+        {
+            context.Succeed(requirement);
+            return;
+        }
+
+        if (await dbContext.Players.AnyAsync(p => p.Id == playerId && p.IsBanned))
+        {
+            logger.LogDebug("Rejected request of banned player {PlayerId}", playerId);
+            context.Fail(new AuthorizationFailureReason(this, "The player is temporarily banned."));
+            return;
+        }
+
+        context.Succeed(requirement);
+    }
+}
+
 public static class OpenIddictBuilder
 {
     private static void EnsureProperKeyProviderOutsideDevelopment(WebApplicationBuilder builder)
@@ -166,24 +197,28 @@ public static class OpenIddictBuilder
                 };
             });
         builder.Services.AddSingleton<IAuthorizationHandler, DynamicAuthenticatedUserAuthorizationHandler>();
+        builder.Services.AddScoped<IAuthorizationHandler, NotBannedAuthorizationHandler>();
         builder.Services.AddAuthorization(options =>
         {
             options.AddPolicy(Constants.Policies.Anonymous, policy =>
                 policy.RequireAssertion(_ => true));
             options.AddPolicy(Constants.Policies.AnonymousIfAllowedOrPlayer, policy =>
                 policy.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
-                    .AddRequirements(new DynamicAuthenticatedPlayerRequirement()));
+                    .AddRequirements(new DynamicAuthenticatedPlayerRequirement(), new NotBannedRequirement()));
             options.AddPolicy(Constants.Policies.Player, policy =>
                 policy.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
                     .RequireAuthenticatedUser()
+                    .AddRequirements(new NotBannedRequirement())
                     .RequireClaim(Claims.Role, [Constants.Roles.Player, Constants.Roles.Author, Constants.Roles.Admin]));
             options.AddPolicy(Constants.Policies.Author, policy =>
                 policy.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
                     .RequireAuthenticatedUser()
+                    .AddRequirements(new NotBannedRequirement())
                     .RequireClaim(Claims.Role, [Constants.Roles.Author, Constants.Roles.Admin]));
             options.AddPolicy(Constants.Policies.Admin, policy =>
                 policy.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
                     .RequireAuthenticatedUser()
+                    .AddRequirements(new NotBannedRequirement())
                     .RequireClaim(Claims.Role, [Constants.Roles.Admin]));
             // Ensure that if no policy is specified, the endpoint is not usable at all.
             options.AddPolicy("deny-all", policy => policy
