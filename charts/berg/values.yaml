@@ -15,6 +15,24 @@ gateway:
   tlsRoutePort: 31337
   tlsRouteListenerName: "tls-chall"
 
+controller:
+  enabled: true
+  instanceClass:
+    default: true
+    defaultTimeout: "2h"
+    gateway:
+      name: "default-gateway"
+      domain: ""
+      namespace: "default"
+      httpListenerName: "https-chall"
+      tlsListenerName: "tls-chall"
+      httpPort: 1337
+      tlsPort: 31337
+    imagePull:
+      policy: "Always"
+      secretNames:
+        - ""
+
 frontend:
   enabled: true
   pullSecretName: ""
@@ -60,17 +78,6 @@ berg:
     imagePullPolicy: IfNotPresent
     tag: ""
   pullSecretName: ""
-  challengeImagePullPolicy: "Always"
-  # By default, all challenges will be terminated after 2h
-  challengeInstanceTimeout: "0.02:00:00"
-  challengeRuntimeClassName: null
-  challengeIngressBandwidth: "1M"
-  challengeEgressBandwidth: "1M"
-  challengeCpuRequest: "0"
-  challengeMemoryRequest: "1Mi"
-  challengeCpuLimit: "1"
-  challengeMemoryLimit: "0.5Gi"
-  challengeAdditionalHeadlessService: false
   logLevel:
     Default: Information
     Microsoft.AspNetCore: Warning
@@ -188,8 +195,3 @@ pages:
     index: 0
     content: |
       Welcome to your berg installation!
-
-controller:
-  enabled: true
-  
-
