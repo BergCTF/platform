@@ -20,7 +20,7 @@ public interface IChallengeInstanceService
     Task<IEnumerable<V1ChallengeInstance>> GetChallengeInstances(CancellationToken cancellationToken);
     Task<V1ChallengeInstance?> GetChallengeInstance(Guid playerId, CancellationToken cancellationToken);
     Task<V1ChallengeInstance> CreateChallengeInstance(Guid playerId, V1Challenge challenge, CancellationToken cancellationToken);
-    Task<V1ChallengeInstance> DeleteChallengeInstance(Guid playerId, CancellationToken cancellationToken);
+    Task<V1ChallengeInstance?> DeleteChallengeInstance(Guid playerId, CancellationToken cancellationToken);
 }
 
 public class ChallengeInstanceService(
@@ -49,6 +49,11 @@ public class ChallengeInstanceService(
         try
         {
             return await _challengeInstanceClient.ReadNamespacedAsync<V1ChallengeInstance>(kubernetesConfig.Namespace, playerId.ToString(), cancellationToken);
+        }
+        catch (k8s.Autorest.HttpOperationException ex) when (ex.Response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            logger.LogDebug("no challenge instance for player {PlayerId}", playerId);
+            return null;
         }
         catch (Exception ex)
         {
@@ -192,14 +197,17 @@ public class ChallengeInstanceService(
     public async Task<V1ChallengeInstance?> DeleteChallengeInstance(Guid playerId, CancellationToken cancellationToken)
     {
 
+        logger.LogInformation("Player {PlayerId} requested deletion of their challenge instance", playerId);
         var challengeInstance = await this.GetChallengeInstance(playerId, cancellationToken);
         if (challengeInstance == null)
         {
+            logger.LogWarning("Player {PlayerId} requested instance deletion, but no instance exists", playerId);
             return null;
         }
 
         var deleted = await _challengeInstanceClient.DeleteNamespacedAsync<V1ChallengeInstance>(kubernetesConfig.Namespace, playerId.ToString(), cancellationToken);
 
+        logger.LogInformation("Deleted instance {InstanceId} of challenge {ChallengeName} for player {PlayerId}", challengeInstance.Status?.InstanceId, challengeInstance.Spec.ChallengeRef.Name, playerId);
         var instance = Instance.FromCR(challengeInstance);
         instance.InstanceState = InstanceState.Terminating;
         var _ = mediator.Publish(new InstanceChangeNotification

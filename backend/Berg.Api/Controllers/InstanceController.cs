@@ -120,6 +120,14 @@ public class InstanceController(
     {
         var playerId = Guid.Parse(User.FindFirstValue(OpenIddictConstants.Claims.Subject)!);
         var ci = await challengeInstanceService.DeleteChallengeInstance(playerId, cancel);
+        if (ci == null)
+        {
+            return NotFound(new ProblemDetails
+            {
+                Title = "Not Found",
+                Detail = "No running instance",
+            });
+        }
         var instance = Instance.FromCR(ci);
         instance.InstanceState = InstanceState.Terminating;
         return instance;
